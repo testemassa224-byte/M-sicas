@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tocador - Acesso Total</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1a1a2e',
+                        secondary: '#16213e',
+                        accent: '#0f3460',
+                        highlight: '#e94560',
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+            .scrollbar-hide::-webkit-scrollbar { display: none; }
+            .tap-highlight-transparent { -webkit-tap-highlight-color: transparent; }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-primary to-accent min-h-screen font-sans text-white flex items-center justify-center p-3 tap-highlight-transparent">
+    <div class="w-full max-w-[420px] bg-secondary/80 backdrop-blur-lg rounded-3xl shadow-2xl overflow-hidden border border-white/10">
+        <!-- Cabeçalho -->
+        <div class="p-5 text-center">
+            <h1 class="text-[clamp(1.4rem,3vw,1.7rem)] font-bold text-white">🎵 Minhas Músicas</h1>
+            <p class="text-white/60 text-sm">Acesso automático ao celular</p>
+        </div>
+
+        <!-- Botão de Permissão -->
+        <div class="px-5 mb-4">
+            <button id="btnPermissao" class="w-full bg-highlight/80 hover:bg-highlight active:scale-[0.98] py-3 rounded-xl text-center font-medium transition-all shadow-lg">
+                <i class="fa fa-shield-check mr-2"></i> Acessar Biblioteca de Músicas
+            </button>
+            <p id="textoStatus" class="text-xs text-center text-white/50 mt-2">Toque para permitir acesso ao armazenamento</p>
+        </div>
+
+        <!-- Capa -->
+        <div class="px-5 flex justify-center">
+            <div class="w-[200px] h-[200px] rounded-2xl overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.4)] border-4 border-white/10">
+                <img id="capaMusica" src="https://picsum.photos/id/1015/400/400" alt="Capa da música" class="w-full h-full object-cover">
+            </div>
+        </div>
+
+        <!-- Informações -->
+        <div class="px-5 mt-5 text-center">
+            <h2 id="nomeMusica" class="text-lg font-semibold truncate">Aguardando permissão...</h2>
+            <p id="nomeArtista" class="text-white/60 text-sm mt-1 truncate">Permita o acesso acima</p>
+        </div>
+
+        <!-- Barra de Progresso -->
+        <div class="px-5 mt-5">
+            <div class="relative">
+                <input type="range" id="barraProgresso" min="0" max="100" value="0" step="0.1" 
+                    class="w-full h-2 bg-white/20 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:bg-highlight [&::-webkit-slider-thumb]:rounded-full">
+                <div class="flex justify-between text-xs text-white/60 mt-2">
+                    <span id="tempoAtual">00:00</span>
+                    <span id="tempoTotal">00:00</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controles -->
+        <div class="px-5 mt-5 flex items-center justify-between">
+            <button id="btnAleatorio" class="text-white/70 active:text-highlight transition-colors text-lg p-2">
+                <i class="fa fa-random"></i>
+            </button>
+            <button id="btnAnterior" class="text-white active:text-highlight transition-colors text-2xl p-2">
+                <i class="fa fa-step-backward"></i>
+            </button>
+            <button id="btnPlayPause" class="w-16 h-16 rounded-full bg-highlight text-white flex items-center justify-center text-2xl shadow-xl active:scale-95 transition-transform">
+                <i class="fa fa-play"></i>
+            </button>
+            <button id="btnProximo" class="text-white active:text-highlight transition-colors text-2xl p-2">
+                <i class="fa fa-step-forward"></i>
+            </button>
+            <button id="btnRepetir" class="text-white/70 active:text-highlight transition-colors text-lg p-2">
+                <i class="fa fa-repeat"></i>
+            </button>
+        </div>
+
+        <!-- Volume -->
+        <div class="px-5 mt-4 flex items-center gap-3">
+            <i class="fa fa-volume-up text-white/70"></i>
+            <input type="range" id="barraVolume" min="0" max="100" value="80" 
+                class="flex-1 h-1.5 bg-white/20 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:rounded-full">
+            <span id="valorVolume" class="text-xs text-white/70 w-6 text-right">80%</span>
+        </div>
+
+        <!-- Lista de Músicas -->
+        <div class="mt-5 bg-primary/40 rounded-t-3xl p-4 max-h-[230px] overflow-y-auto scrollbar-hide">
+            <h3 class="text-sm font-semibold text-white/80 mb-3 px-1">📋 Suas Músicas</h3>
+            <ul id="listaMusicas" class="space-y-1.5">
+                <li class="p-3 rounded-lg text-center text-white/50 text-sm">Nenhuma música carregada</li>
+            </ul>
+        </div>
+    </div>
+
+    <audio id="playerAudio" class="hidden">
+
+    <script>
+        const audio = document.getElementById('playerAudio');
+        const btnPermissao = document.getElementById('btnPermissao');
+        const textoStatus = document.getElementById('textoStatus');
+        const listaEl = document.getElementById('listaMusicas');
+        let musicas = [];
+        let indexAtual = 0;
+        let playing = false, shuffle = false, repeat = false;
+
+        // 🔑 AQUI É O MÉTODO QUE VOCÊ QUER: Pede permissão diretamente ao sistema
+        btnPermissao.addEventListener('click', async () => {
+            try {
+                // Verifica se o navegador tem suporte a acesso de sistema de arquivos
+                if ('showDirectoryPicker' in window) {
+                    textoStatus.textContent = "Aguardando permissão...";
+                    
+                    // 🚫 ANTES: abria pasta. AGORA: Acessa a pasta padrão de Músicas do Android
+                    const pastaRaiz = await window.showDirectoryPicker({
+                        startIn: 'music', // 🔥 Isso manda DIRETO para a pasta de músicas do celular
+                        mode: 'read'
+                    });
+
+                    musicas = [];
+                    listaEl.innerHTML = '';
+                    textoStatus.textContent = "🔍 Lendo arquivos...";
+
+                    // Lê TODOS os arquivos dentro da pasta de músicas automaticamente
+                    for await (const [nome, arquivoHandle] of pastaRaiz.entries()) {
+                        if (arquivoHandle.kind === 'file' && /\.(mp3|wav|ogg|flac|m4a)$/i.test(nome)) {
+                            const arquivo = await arquivoHandle.getFile();
+                            const url = URL.createObjectURL(arquivo);
+
+                            musicas.push({
+                                src: url,
+                                titulo: nome.replace(/\.[^/.]+$/, ""),
+                                artista: "Armazenamento Interno",
+                                capa: "https://picsum.photos/id/1015/400/400"
+                            });
+
+                            // Adiciona na lista visual
+                            const item = document.createElement('li');
+                            item.className = "p-3 rounded-lg hover:bg-highlight/20 active:bg-highlight/30 cursor-pointer transition-colors";
+                            item.innerHTML = `
+                                <div class="font-medium text-sm truncate">${nome.replace(/\.[^/.]+$/, "")}</div>
+                                <div class="text-xs text-white/60 truncate">🎵 Música do aparelho</div>
+                            `;
+                            item.onclick = () => {
+                                indexAtual = musicas.length - 1;
+                                carregarMusica();
+                                tocarMusica();
+                            };
+                            listaEl.appendChild(item);
+                        }
+                    }
+
+                    if (musicas.length > 0) {
+                        textoStatus.textContent = `✅ ${musicas.length} músicas carregadas!`;
+                        carregarMusica();
+                    } else {
+                        textoStatus.textContent = "ℹ️ Nenhuma música encontrada na pasta";
+                    }
+
+                } else {
+                    // Método alternativo para versões mais antigas do Android/Navegador
+                    textoStatus.textContent = "Usando modo compatibilidade...";
+                    const input = document.createElement('input');
+                    input.type = 'file';
+                    input.accept = 'audio/*';
+                    input.multiple = true;
+                    input.webkitdirectory = true; // 🔥 Permite escolher a pasta inteira de uma vez
+                    
+                    input.onchange = (e) => {
+                        const arquivos = e.target.files;
+                        musicas = [];
+                        listaEl.innerHTML = '';
+                        
+                        for (let i = 0; i < arquivos.length; i++) {
+                            const arq = arquivos[i];
+                            if (arq.type.includes('audio')) {
+                                const url = URL.createObjectURL(arq);
+                                musicas.push({
+                                    src: url,
+                                    titulo: arq.name.replace(/\.[^/.]+$/, ""),
+                                    artista: "Armazenamento Interno",
+                                    capa: "https://picsum.photos/id/1015/400/400"
+                                });
+                                const item = document.createElement('li');
+                                item.className = "p-3 rounded-lg hover:bg-highlight/20 active:bg-highlight/30 cursor-pointer transition-colors";
+                                item.innerHTML = `<div class="font-medium text-sm truncate">${arq.name.replace(/\.[^/.]+$/, "")}</div>`;
+                                item.onclick = () => { indexAtual = i; carregarMusica(); tocarMusica(); };
+                                listaEl.appendChild(item);
+                            }
+                        }
+                        textoStatus.textContent = `✅ ${musicas.length} músicas carregadas!`;
+                        carregarMusica();
+                    };
+                    input.click();
+                }
+
+            } catch (erro) {
+                textoStatus.textContent = "❌ Permissão negada ou não suportado";
+                console.error(erro);
+            }
+        });
+
+        // Funções de controle
+        function formatarTempo(seg) {
+            const m = Math.floor(seg / 60).toString().padStart(2, '0');
+            const s = Math.floor(seg % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function carregarMusica() {
+            if (!musicas.length) return;
+            const atual = musicas[indexAtual];
+            audio.src = atual.src;
+            document.getElementById('nomeMusica').textContent = atual.titulo;
+            document.getElementById('nomeArtista').textContent = atual.artista;
+            document.getElementById('capaMusica').src = atual.capa;
+            audio.load();
+        }
+
+        function tocarMusica() {
+            audio.play();
+            playing = true;
+            document.getElementById('btnPlayPause').innerHTML = '<i class="fa fa-pause"></i>';
+        }
+
+        function pausarMusica() {
+            audio.pause();
+            playing = false;
+            document.getElementById('btnPlayPause').innerHTML = '<i class="fa fa-play"></i>';
+        }
+
+        // Atualizar barra
+        audio.addEventListener('timeupdate', () => {
+            if (!audio.duration) return;
+            const progresso = (audio.currentTime / audio.duration) * 100;
+            document.getElementById('barraProgresso').value = progresso;
+            document.getElementById('tempoAtual').textContent = formatarTempo(audio.currentTime);
+            document.getElementById('tempoTotal').textContent = formatarTempo(audio.duration);
+        });
+
+        document.getElementById('barraProgresso').oninput = () => {
+            audio.currentTime = (document.getElementById('barraProgresso').value / 100) * audio.duration;
+        };
+
+        // Controles dos botões
+        document.getElementById('btnPlayPause').onclick = () => playing ? pausarMusica() : tocarMusica();
+
+        document.getElementById('btnProximo').onclick = () => {
+            if (!musicas.length) return;
+            indexAtual = shuffle ? Math.floor(Math.random() * musicas.length) : (indexAtual + 1) % musicas.length;
+            carregarMusica(); tocarMusica();
+        };
+
+        document.getElementById('btnAnterior').onclick = () => {
+            if (!musicas.length) return;
+            indexAtual = (indexAtual - 1 + musicas.length) % musicas.length;
+            carregarMusica(); tocarMusica();
+        };
+
+        document.getElementById('btnAleatorio').onclick = () => {
+            shuffle = !shuffle;
+            document.getElementById('btnAleatorio').classList.toggle('text-highlight', shuffle);
+        };
+
+        document.getElementById('btnRepetir').onclick = () => {
+            repeat = !repeat;
+            document.getElementById('btnRepetir').classList.toggle('text-highlight', repeat);
+        };
+
+        audio.onended = () => repeat ? tocarMusica() : document.getElementById('btnProximo').click();
+
+        document.getElementById('barraVolume').oninput = () => {
+            const vol = document.getElementById('barraVolume').value / 100;
+            audio.volume = vol;
+            document.getElementById('valorVolume').textContent = `${Math.round(vol * 100)}%`;
+        };
+    </script>
+</body>
+</html>
